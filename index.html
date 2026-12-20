@@ -26,7 +26,33 @@ let enemies=[],blades=[],gems=[],slashes=[],particles=[],floaters=[];
 function reset(){t=0;shake=0;player.x=0;player.y=0;player.hp=player.maxHp=100;player.level=1;player.xp=0;player.xpNeed=20;player.damage=20;player.fireRate=.75;player.bladeCount=1;player.bladeRange=85;player.armor=0;player.magnet=90;player.speed=155;player.dashCd=0;player.inv=0;Object.assign(player,{kills:0});enemies=[];blades=[];gems=[];slashes=[];particles=[];floaters=[];state='playing';panel.classList.add('hidden')}
 function spawnEnemy(){const a=Math.random()*Math.PI*2,d=Math.max(W,H)*.68+80,x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let kind='ghoul',hp=28+Math.floor(t/25)*7,speed=43+Math.random()*20,r=13;if(t>18&&Math.random()<.18){kind='wraith';hp*=1.5;speed*=1.25;r=16}if(t>55&&Math.random()<.12){kind='brute';hp*=3;speed*=.6;r=20}enemies.push({x,y,r,hp,maxHp:hp,speed,kind,w:Math.random()*6})}
 let spawnAcc=0,shotAcc=0;
-const upgrades=[{icon:'⚔',name:'Reforged Edge',desc:'Increase blade damage by 8',apply:p=>p.damage+=8},{icon:'〽',name:'Twin Dagger',desc:'Add another orbiting blade',apply:p=>p.bladeCount=Math.min(p.bladeCount+1,6)},{icon:'◉',name:'Sandstorm',desc:'Blades strike 15% faster',apply:p=>p.fireRate=Math.max(.28,p.fireRate*.85)},{icon:'✦',name:'Sands of Reach',desc:'Expand blade orbit and range',apply:p=>p.bladeRange+=22},{icon:'◈',name:'Cursed Armor',desc:'Reduce incoming damage',apply:p=>p.armor+=3},{icon:'🪽',name:'Prince’s Step',desc:'Move 12% faster',apply:p=>p.speed*=1.12},{icon:'◌',name:'Hourglass Magnet',desc:'Pull souls from farther away',apply:p=>p.magnet+=55},{icon:'♥',name:'Waters of Life',desc:'Restore 35 health',apply:p=>{p.maxHp+=10;p.hp=Math.min(p.maxHp,p.hp+35)}}];
+const upgrades=[
+  {icon:'⚔',name:'Reforged Edge',desc:'Increase blade damage by 8',apply:p=>p.damage+=8},
+  {icon:'〽',name:'Twin Dagger',desc:'Add another orbiting blade',apply:p=>p.bladeCount=Math.min(p.bladeCount+1,6)},
+  {icon:'◉',name:'Sandstorm',desc:'Blades strike 15% faster',apply:p=>p.fireRate=Math.max(.28,p.fireRate*.85)},
+  {icon:'✦',name:'Sands of Reach',desc:'Expand blade orbit and range',apply:p=>p.bladeRange+=22},
+  {icon:'◈',name:'Cursed Armor',desc:'Reduce incoming damage',apply:p=>p.armor+=3},
+  {icon:'🪽',name:'Prince’s Step',desc:'Move 12% faster',apply:p=>p.speed*=1.12},
+  {icon:'◌',name:'Hourglass Magnet',desc:'Pull souls from farther away',apply:p=>p.magnet+=55},
+  {icon:'♥',name:'Waters of Life',desc:'Restore 35 health',apply:p=>{p.maxHp+=10;p.hp=Math.min(p.maxHp,p.hp+35)}},
+  {icon:'☀',name:'Solar Rupture',desc:'Increase blade damage by 25%',apply:p=>p.damage*=1.25},
+  {icon:'⟡',name:'Chain Whisper',desc:'Orbiting blades gain 10% reach',apply:p=>p.bladeRange*=1.1},
+  {icon:'⏱',name:'Relentless Sand',desc:'Attacks 20% faster',apply:p=>p.fireRate=Math.max(.22,p.fireRate*.8)},
+  {icon:'⬡',name:'Stone Maw',desc:'Gain 15 maximum health',apply:p=>{p.maxHp+=15;p.hp+=15}},
+  {icon:'♜',name:'Impenetrable Guard',desc:'Reduce damage taken by 5',apply:p=>p.armor+=5},
+  {icon:'↯',name:'Berserker’s Breath',desc:'Move 20% faster',apply:p=>p.speed*=1.2},
+  {icon:'※',name:'Soul Vortex',desc:'Increase pickup radius by 90',apply:p=>p.magnet+=90},
+  {icon:'✥',name:'Scorpion Venom',desc:'Blades deal 12 bonus damage',apply:p=>p.damage+=12},
+  {icon:'❂',name:'Wildfire Circle',desc:'Add a spinning flame blade',apply:p=>p.bladeCount=Math.min(p.bladeCount+1,6)},
+  {icon:'◒',name:'Eclipse Edge',desc:'Damage increased by 15%',apply:p=>p.damage*=1.15},
+  {icon:'♢',name:'Fortune of Time',desc:'Gain 30% pickup reach',apply:p=>p.magnet*=1.3},
+  {icon:'♨',name:'Revenant Blood',desc:'Restore 25 health and gain 8 armor',apply:p=>{p.hp=Math.min(p.maxHp,p.hp+25);p.armor+=8}},
+  {icon:'ϟ',name:'Lightning Current',desc:'Orbiting blades gain 25% speed',apply:p=>p.dashCd=Math.max(0,p.dashCd-.25)},
+  {icon:'♠',name:'Void Thorn',desc:'Gain 18 blade damage',apply:p=>p.damage+=18},
+  {icon:'◇',name:'Crystal Reserve',desc:'Gain 25 maximum health',apply:p=>{p.maxHp+=25;p.hp+=25}},
+  {icon:'✧',name:'Starlit Reversal',desc:'Add reach and a faster attack',apply:p=>{p.bladeRange+=18;p.fireRate=Math.max(.25,p.fireRate*.9)}},
+  {icon:'♆',name:'Siren of Dusk',desc:'Gain a sixth blade sooner',apply:p=>p.bladeCount=Math.min(p.bladeCount+1,6)}
+];
 function levelUp(){state='upgrade';panel.classList.remove('hidden');$('#eyebrow').textContent='THE SANDS ANSWER';$('#title').textContent='Power Awakened';$('#subtitle').textContent='Choose one blessing';$('#gameoverStats').textContent='';btn.style.display='none';cards.innerHTML='';let opts=[...upgrades].sort(()=>Math.random()-.5).slice(0,3);opts.forEach(u=>{let d=document.createElement('div');d.className='card';d.innerHTML=`<div class="icon">${u.icon}</div><b>${u.name}</b><span>${u.desc}</span>`;d.onclick=()=>{u.apply(player);player.xp-=player.xpNeed;player.level++;player.xpNeed=Math.round(player.xpNeed*1.28);state='playing';panel.classList.add('hidden');cards.innerHTML='';};cards.appendChild(d)})}
 function menu(){state='menu';panel.classList.remove('hidden');$('#eyebrow').textContent='THE SANDS CALL';$('#title').textContent='Daggerfall';$('#subtitle').textContent='Endure the ruins. Claim the hourglass. Become legend.';cards.innerHTML='';$('#gameoverStats').textContent='';btn.style.display='inline-block';btn.textContent='Enter the Ruins'}
 function gameOver(){state='gameover';panel.classList.remove('hidden');$('#eyebrow').textContent='THE DAWN IS LOST';$('#title').textContent='Fallen';$('#subtitle').textContent='The sands have taken their due.';cards.innerHTML='';$('#gameoverStats').textContent=`Survived ${format(t)} · Slain ${player.kills} · Level ${player.level}`;btn.style.display='inline-block';btn.textContent='Rise Again'}
