@@ -1,5 +1,38 @@
 # PlayGround
 
+## Wild Run: Island Escape
+
+A colorful 3D island platformer built with Three.js and Vite. All characters, environments, textures, effects, and music/sound are generated procedurally in code — no external game assets are used.
+
+### Play
+
+```bash
+npm install
+npm run dev      # local development server
+npm run build    # production build into dist/
+npm run preview  # preview the production build
+```
+
+### Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Move | `WASD` or arrow keys | On-screen joystick |
+| Jump | `Space` | `JUMP` |
+| Spin attack | `F`, `X`, `J`, or `Shift` | `SPIN` |
+| Pause / resume | `Esc` or `P` | Pause button |
+
+### The run
+
+- Sprint along the island course through **Jungle Ruins**, **Temple Falls**, and **Sunset Ridge** to the finish gate.
+- Spin to smash crates and swat enemies, or stomp enemies from above. Iron crates only break in a TNT blast.
+- Collect **mangoes** for score and combo bonuses (100 earns a 1-UP), **tiki masks** to absorb a hit, and the three hidden **idol gems**.
+- Trigger **TNT** crates with a spin or a stomp, then get clear before the fuse runs out.
+- Light **checkpoint totems**, cross the river gaps, and bank a high score for a Bronze, Silver, Gold, or Platinum rank.
+- Compatible with desktop and mobile layouts, including touch controls and safe-area insets.
+
+`window.__wildRun` exposes a small debug/QA handle (including a deterministic fixed-step `simulate(seconds)` helper) for automated checks.
+
 <!-- omgithub:readme:start -->
 ## 🚀 Build, play, and remix with OMGithub
 
