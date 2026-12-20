@@ -32,8 +32,22 @@ function menu(){state='menu';panel.classList.remove('hidden');$('#eyebrow').text
 function gameOver(){state='gameover';panel.classList.remove('hidden');$('#eyebrow').textContent='THE DAWN IS LOST';$('#title').textContent='Fallen';$('#subtitle').textContent='The sands have taken their due.';cards.innerHTML='';$('#gameoverStats').textContent=`Survived ${format(t)} · Slain ${player.kills} · Level ${player.level}`;btn.style.display='inline-block';btn.textContent='Rise Again'}
 btn.onclick=()=>reset();
 function format(v){let m=Math.floor(v/60),s=Math.floor(v%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
-addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLower():'']=true;if(e.key===' '||e.key==='Shift')dash()});addEventListener('keyup',e=>keys[e.key.toLower()?e.key.toLower():'']=false);canvas.addEventListener('mousemove',e=>{pointer.x=e.clientX-W/2;pointer.y=e.clientY-H/2});
-let touchMove={x:0,y:0},joyId=null,joyOrigin={x:0,y:0};const zone=$('#stickzone');zone.addEventListener('touchstart',e=>{e.preventEvent?.();let q=e.changedTouches[0];joyId=q.identifier;joyOrigin={x:q.clientX,y:q.clientY};touchMove.x=touchMove.y=0},{passive:false});zone.addEventListener('touchmove',e=>{e.preventDefault();for(let q of e.changedTouches)if(q.identifier===joyId){let dx=q.clientX-joyOrigin.x,dy=q.clientY-joyOrigin.y,len=Math.hypot(dx,dy)||1,m=Math.min(38,len);$('#stick').style.transform=`translate(${dx/len*m}px,${dy/len*m}px)`;touchMove.x=dx/len*(Math.min(len,38)/38);touchMove.y=dy/len*(Math.min(len,38)/38)}} ,{passive:false});zone.addEventListener('touchend',()=>{joyId=null;touchMove.x=touchMove.y=0;$('#stick').style.transform=''});$('#dash').addEventListener('touchstart',e=>{e.preventDefault();dash()},{passive:false});
+const normalizeKey=e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')return 'w';if(k==='arrowdown'||k==='s')return 's';if(k==='arrowleft'||k==='a')return 'a';if(k==='arrowright'||k==='d')return 'd';return k};
+addEventListener('keydown',e=>{const k=normalizeKey(e);keys[k]=true;if([' ','shift','shiftleft','shiftright'].includes(k)||k==='shift')dash();if(['arrowup','arrowdown','arrowleft','arrowright',' ','shift'].includes(e.key.toLowerCase()))e.preventDefault()},{passive:false});
+addEventListener('keyup',e=>{keys[normalizeKey(e)]=false});
+canvas.addEventListener('mousemove',e=>{pointer.x=e.clientX-W/2;pointer.y=e.clientY-H/2});
+let touchMove={x:0,y:0},joyId=null,joyOrigin={x:0,y:0};const zone=$('#stickzone');
+function beginTouch(e){e.preventDefault();const q=e.changedTouches[0];joyId=q.identifier;joyOrigin={x:q.clientX,y:q.clientY};touchMove.x=touchMove.y=0}
+function moveTouch(e){e.preventDefault();for(const q of e.changedTouches)if(q.identifier===joyId){let dx=q.clientX-joyOrigin.x,dy=q.clientY-joyOrigin.y,len=Math.hypot(dx,dy)||1,m=Math.min(38,len);$('#stick').style.transform=`translate(${dx/len*m}px,${dy/len*m}px)`;touchMove.x=dx/len*(m/38);touchMove.y=dy/len*(m/38)}}
+function endTouch(e){for(const q of e.changedTouches)if(q.identifier===joyId){joyId=null;touchMove.x=touchMove.y=0;$('#stick').style.transform=''}}
+zone.addEventListener('touchstart',beginTouch,{passive:false});zone.addEventListener('touchmove',moveTouch,{passive:false});zone.addEventListener('touchend',endTouch,{passive:false});zone.addEventListener('touchcancel',endTouch,{passive:false});
+$('#dash').addEventListener('touchstart',e=>{e.preventEvent?.();e.preventDefault();dash()},{passive:false});
+$('#dash').addEventListener('mousedown',e=>{e.preventDefault();dash()});
+
+let mouseMove=false;
+canvas.addEventListener('mousedown',e=>{if(state==='playing'){mouseMove=true}});
+addEventListener('mouseup',()=>mouseMove=false);
+canvas.addEventListener('mousemove',e=>{pointer.x=e.clientX-W/2;pointer.y=e.clientY-H/2});
 function dash(){if(state!=='playing'||player.dashCd>0)return;let dx=(keys.d?1:0)-(keys.a?1:0)+touchMove.x,dy=(keys.s?1:0)-(keys.w?1:0)+touchMove.y;if(!dx&&!dy)return;let l=Math.hypot(dx,dy);dx/=l;dy/=l;player.x+=dx*90;player.y+=dy*90;player.inv=0.45;player.dashCd=3;shake=5;for(let i=0;i<20;i++)particles.push({x:player.x-dx*(i*3),y:player.y-dy*(i*3),vx:-dx*50+(Math.random()-.5)*70,vy:-dy*50+(Math.random()-.5)*70,life:.5,max:.5,c:'#9bc5c2'})}
 function update(dt){if(state!=='playing')return;t+=dt;if(player.dashCd>0)player.dashCd-=dt;if(player.inv>0)player.inv-=dt;spawnAcc-=dt;if(spawnAcc<=0){spawnAcc=Math.max(.12,.72-t*.006);spawnEnemy()};shotAcc-=dt;if(shotAcc<=0){shotAcc=player.fireRate;for(let i=0;i<player.bladeCount;i++){let base=(i/player.bladeCount)*Math.PI*2+t*2.5,ex=player.x+Math.cos(base)*player.bladeRange,ey=player.y+Math.sin(base)*player.bladeRange;blades.push({x:ex,y:ey,vx:0,vy:0,life:.16,max:.16,base,angle:base})}}
 let dx=(keys.d?1:0)-(keys.a?1:0)+touchMove.x,dy=(keys.s?1:0)-(keys.w?1:0)+touchMove.y,l=Math.hypot(dx,dy);if(l){dx/=l;dy/=l;player.x+=dx*player.speed*dt;player.y+=dy*player.speed*dt;player.moveTilt+=dt*10}else player.moveTilt+=dt*2;
