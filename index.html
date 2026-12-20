@@ -36,13 +36,17 @@ const normalizeKey=e=>{const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')ret
 addEventListener('keydown',e=>{const k=normalizeKey(e);keys[k]=true;if([' ','shift','shiftleft','shiftright'].includes(k)||k==='shift')dash();if(['arrowup','arrowdown','arrowleft','arrowright',' ','shift'].includes(e.key.toLowerCase()))e.preventDefault()},{passive:false});
 addEventListener('keyup',e=>{keys[normalizeKey(e)]=false});
 canvas.addEventListener('mousemove',e=>{pointer.x=e.clientX-W/2;pointer.y=e.clientY-H/2});
-let touchMove={x:0,y:0},joyId=null,joyOrigin={x:0,y:0};const zone=$('#stickzone');
-function beginTouch(e){e.preventDefault();const q=e.changedTouches[0];joyId=q.identifier;joyOrigin={x:q.clientX,y:q.clientY};touchMove.x=touchMove.y=0}
-function moveTouch(e){e.preventDefault();for(const q of e.changedTouches)if(q.identifier===joyId){let dx=q.clientX-joyOrigin.x,dy=q.clientY-joyOrigin.y,len=Math.hypot(dx,dy)||1,m=Math.min(38,len);$('#stick').style.transform=`translate(${dx/len*m}px,${dy/len*m}px)`;touchMove.x=dx/len*(m/38);touchMove.y=dy/len*(m/38)}}
-function endTouch(e){for(const q of e.changedTouches)if(q.identifier===joyId){joyId=null;touchMove.x=touchMove.y=0;$('#stick').style.transform=''}}
-zone.addEventListener('touchstart',beginTouch,{passive:false});zone.addEventListener('touchmove',moveTouch,{passive:false});zone.addEventListener('touchend',endTouch,{passive:false});zone.addEventListener('touchcancel',endTouch,{passive:false});
-$('#dash').addEventListener('touchstart',e=>{e.preventEvent?.();e.preventDefault();dash()},{passive:false});
-$('#dash').addEventListener('mousedown',e=>{e.preventDefault();dash()});
+let touchMove={x:0,y:0},joyId=null,joyOrigin={x:0,y:0};const zone=$('#stickzone'),stick=$('#stick');
+zone.style.touchAction='none';
+function updateStick(clientX,clientY){let dx=clientX-joyOrigin.x,dy=clientY-joyOrigin.y,len=Math.hypot(dx,dy)||1,m=Math.min(38,len);stick.style.transform=`translate(${dx/len*m}px,${dy/len*m}px)`;touchMove.x=dx/len*(m/38);touchMove.y=dy/len*(m/38)}
+zone.addEventListener('pointerdown',e=>{if(state!=='playing')return;e.preventDefault();zone.setPointerCapture?.(e.pointerId);joyId=e.pointerId;const r=zone.getBoundingClientRect();joyOrigin={x:r.left+r.width/2,y:r.top+r.height/2};touchMove.x=touchMove.y=0;updateStick(e.clientX,e.clientY)},{passive:false});
+zone.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();updateStick(e.clientX,e.clientY)}},{passive:false});
+function releaseStick(e){if(e.pointerId===joyId){joyId=null;touchMove.x=touchMove.y=0;stick.style.transform=''}}
+zone.addEventListener('pointerup',releaseStick);zone.addEventListener('pointercancel',releaseStick);zone.addEventListener('lostpointercapture',releaseStick);
+
+const dashButton=$('#dash');dashButton.style.touchAction='none';
+function triggerDash(e){e?.preventDefault?.();e?.stopPropagation?.();dash()}
+dashButton.addEventListener('pointerdown',triggerDash,{passive:false});dashButton.addEventListener('click',triggerDash);
 
 let mouseMove=false;
 canvas.addEventListener('mousedown',e=>{if(state==='playing'){mouseMove=true}});
